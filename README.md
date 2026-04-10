@@ -1,61 +1,88 @@
 # PDF Print Tracker
 
-PDF Print Tracker helps you manage PDF projects, track page-level printing progress, and export/import project data.
+PDF Print Tracker is a modern web application for managing PDF print workflows, tracking page-level progress, and organizing documents efficiently.
 
-## Main Features
+It is built with a **modern frontend stack** focused on performance, scalability, and clean UI/UX.
 
-- **Export / Import Projects**
-  - Export a full project package as a ZIP file containing PDF files, metadata, and thumbnails.
-  - Import a saved project archive to restore files, categories, page state, and progress.
+---
 
-- **File Management**
-  - Add individual PDFs or upload multiple files in bulk.
-  - Keep original PDF files inside the app for tracking and review.
-  - Download/export project data for backup or transfer.
+## 🧰 Tech Stack
 
-- **Category Management**
-  - Organize PDFs into custom folders/categories.
-  - View grouped counts and per-category progress.
-  - Filter and sort files by category in the dashboard.
+- **Next.js (React)** — App framework with server/client components and fast rendering
+- **React (Hooks + Client State)** — Dynamic UI and interactive components
+- **Tailwind CSS** — Utility-first styling for rapid, consistent UI design
+- **Zustand** — Lightweight global state management for PDFs and UI state
+- **IndexedDB** — Persistent browser storage for PDFs, thumbnails, and metadata
+- **PDF.js (`pdfjs-dist`)** — Rendering PDFs and generating page thumbnails
+- **TypeScript** — Strong typing for maintainability and scalability
 
-- **Bulk Upload**
-  - Upload multiple PDF files at once using batch import.
-  - Assign a common folder/category during batch upload.
-  - Process many files quickly with automatic thumbnail generation.
+---
 
-- **Page-by-Page Customization**
-  - Track each page as printed, skipped, or pending.
-  - Adjust status at the page level for accurate print planning.
-  - Use per-file and per-page controls to manage print batches.
+## 🚀 Main Features
 
-- **Materials Counter**
-  - Calculate sheets required for single- and double-sided printing.
-  - Track ink/paper usage with progress-aware counts.
-  - Summarize total pages, printed pages, and remaining sheets.
+### 📦 Export / Import Projects
+- Export full projects (PDFs + metadata + thumbnails)
+- Import saved projects to fully restore state
+- Designed for future ZIP-based project system
 
-- **Other Capabilities**
-  - Generate page thumbnails for visual review.
-  - Persist project data in browser IndexedDB.
-  - Responsive UI built with Next.js and client-side state.
+---
 
-## Getting Started
+### 📁 File Management
+- Add single or multiple PDF files
+- Store original PDFs locally in the browser
+- Track and manage documents without external tools
 
-```bash
-npm install
-npm run dev
-```
+---
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+### 🗂️ Category Management
+- Organize PDFs into custom folders
+- View grouped statistics per category
+- Dynamic category creation and reassignment
 
-## Project Structure
+---
 
-- `app/` — main Next.js UI pages
-- `components/` — UI components and modals
-- `lib/` — project export/import, database storage, thumbnail generation, utilities
-- `public/` — static assets
+### 📥 Bulk Upload
+- Upload multiple PDFs at once
+- Assign categories during import
+- Automatic thumbnail generation
 
-## Notes
+---
 
-- The app stores project files locally in the browser, so export/import is the recommended way to move projects between devices.
-- Large exports may grow if many PDF thumbnails are included.
-- This repo is designed for tracking print progress rather than editing PDF contents.
+### 📄 Page-by-Page Tracking
+- Track each page as:
+  - ✅ Printed
+  - ⏭️ Skipped
+  - ⏳ Pending
+- Interactive thumbnail grid for fast updates
+- Right-click / left-click actions for quick workflows
+
+---
+
+### 🧮 Materials Counter
+- Calculate required sheets:
+  - Single-sided
+  - Double-sided
+- Track:
+  - Total pages
+  - Printed progress
+  - Remaining workload
+
+---
+
+### 🖼️ Thumbnail System
+- Generate thumbnails using **PDF.js**
+- Store thumbnails as blobs in IndexedDB
+- Fast visual navigation of documents
+
+---
+
+### 💾 Persistent Storage
+- Uses **IndexedDB** for:
+  - PDFs (Blob storage)
+  - Page states
+  - Thumbnails
+- Fully client-side (no backend required)
+
+---
+
+## 🧠 Architecture Overview
