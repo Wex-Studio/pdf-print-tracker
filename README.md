@@ -1,4 +1,4 @@
-﻿# PDF Print Tracker
+# PDF Print Tracker
 
 PDF Print Tracker helps you manage PDF projects, track page-level printing progress, and export/import project data.
 
