@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { X, Plus } from "lucide-react";
+import { ArrowRight, Plus, X } from "lucide-react";
 
 type Props = {
   open: boolean;
@@ -23,147 +23,131 @@ export default function ChangeCategoryModal({
   const [selected, setSelected] = useState(currentCategory);
   const [creating, setCreating] = useState(false);
   const [newCategory, setNewCategory] = useState("");
-
-
   const [tempCategories, setTempCategories] = useState<string[]>([]);
 
   if (!open) return null;
 
   const finalCategory = creating ? newCategory : selected;
+  const allCategories = [...categories, ...tempCategories];
+
+  function reset() {
+    setSelected(currentCategory);
+    setNewCategory("");
+    setTempCategories([]);
+    setCreating(false);
+  }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="bg-white w-full max-w-md rounded-xl shadow-lg p-6 relative">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl p-5 relative">
         {/* CLOSE */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 opacity-70 hover:opacity-100"
-        >
+        <button onClick={onClose} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition cursor-pointer">
           <X size={18} />
         </button>
 
         {/* HEADER */}
-        <div className="space-y-1 mb-4">
-          <h2 className="text-lg font-semibold">Change Category</h2>
-          <p className="text-sm text-gray-500">
+        <div className="mb-4">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            Change Category
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
             Move "{fileName}" to a different category
           </p>
         </div>
 
         {/* CATEGORY SELECT */}
         <div className="space-y-3">
-          <div className="flex justify-between items-center">
-            <p className="text-sm font-medium">Select Category</p>
-
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">Select Category</p>
             {!creating && (
-              <button
-                onClick={() => setCreating(true)}
-                className="text-blue-600 text-sm flex items-center gap-1 hover:underline cursor-pointer"
-              >
-                <Plus size={14} />
-                Create New
+              <button onClick={() => setCreating(true)}
+                className="text-indigo-600 dark:text-indigo-400 text-xs flex items-center gap-1 hover:underline cursor-pointer">
+                <Plus size={12} /> Create New
               </button>
             )}
           </div>
 
           {!creating ? (
-            <div className="flex flex-wrap gap-2">
-              {[...categories, ...tempCategories].map((cat) => {
+            <div className="flex flex-wrap gap-1.5">
+              {allCategories.map((cat) => {
                 const isActive = selected === cat;
+                const isCurrent = cat === currentCategory;
                 const isTemp = tempCategories.includes(cat);
                 return (
                   <button
                     key={cat}
-                    disabled={cat === currentCategory}
+                    disabled={isCurrent}
                     onClick={() => setSelected(cat)}
-                    className={`px-3 py-1.5 rounded-lg border text-sm transition cursor-pointer
-                      disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500
-                      ${
-                        isActive
-                          ? "bg-blue-600 text-white border-blue-600 shadow"
-                          : isTemp
-                            ? "bg-green-100 text-green-700 border-green-300 border-dashed"
-                            : "bg-gray-100 hover:bg-gray-200"
+                    className={`px-3 py-1 rounded-lg border text-xs font-medium transition cursor-pointer
+                      ${isCurrent
+                        ? "bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border-slate-200 dark:border-slate-700 cursor-not-allowed"
+                        : isActive
+                        ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+                        : isTemp
+                        ? "bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 border-green-300 dark:border-green-700 border-dashed"
+                        : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700"
                       }`}
                   >
-                    {isActive && "✓ "}
-                    {cat}
+                    {isActive && !isCurrent && "✓ "}{cat}
+                    {isCurrent && " (current)"}
                   </button>
                 );
               })}
             </div>
           ) : (
             <div className="flex gap-2">
-              <input
-                value={newCategory}
-                onChange={(e) => setNewCategory(e.target.value)}
-                placeholder="New category..."
-                className="flex-1 border rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+              <input value={newCategory} onChange={(e) => setNewCategory(e.target.value)}
+                placeholder="New category name…"
+                className="flex-1 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 outline-none"
               />
-              <button
-                type="button"
+              <button type="button"
                 onClick={() => {
-                  const value = newCategory.trim();
-                  if (!value) return;
-
-                  // avoid duplicates
-                  if (
-                    !categories.includes(value) &&
-                    !tempCategories.includes(value)
-                  ) {
-                    setTempCategories((prev) => [...prev, value]);
+                  const v = newCategory.trim();
+                  if (!v) return;
+                  if (!categories.includes(v) && !tempCategories.includes(v)) {
+                    setTempCategories((p) => [...p, v]);
                   }
-
-                  setSelected(value);
+                  setSelected(v);
                   setNewCategory("");
                   setCreating(false);
                 }}
-                className="px-3 py-2 text-sm rounded-md bg-green-600 text-white hover:bg-green-700 transition cursor-pointer"
-              >
+                className="px-3 py-1.5 text-xs rounded-lg bg-green-600 text-white hover:bg-green-700 transition cursor-pointer font-medium">
                 Add
               </button>
-              <button
-                onClick={() => {
-                  setCreating(false);
-                  setNewCategory("");
-                }}
-                className="px-3 py-2 border rounded-md text-sm hover:bg-gray-100 cursor-pointer"
-              >
+              <button onClick={() => { setCreating(false); setNewCategory(""); }}
+                className="px-3 py-1.5 border border-slate-300 dark:border-slate-600 rounded-lg text-xs text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition">
                 Cancel
               </button>
             </div>
           )}
 
           {/* PREVIEW */}
-          <div className="bg-blue-50 border border-blue-200 text-blue-700 text-sm rounded-lg px-3 py-2">
-            Moving from <strong>{currentCategory || "—"}</strong> to{" "}
-            <strong>{finalCategory || "—"}</strong>
-          </div>
+          {finalCategory && finalCategory !== currentCategory && (
+            <div className="flex items-center gap-2 bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 rounded-lg px-3 py-2 text-xs text-indigo-700 dark:text-indigo-400">
+              <span className="font-semibold">{currentCategory || "—"}</span>
+              <ArrowRight size={12} className="flex-shrink-0" />
+              <span className="font-semibold">{finalCategory || "—"}</span>
+            </div>
+          )}
         </div>
 
         {/* ACTIONS */}
-        <div className="flex justify-end gap-2 mt-6">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 rounded-md border hover:bg-gray-100 text-sm cursor-pointer"
-          >
+        <div className="flex justify-end gap-2 mt-5">
+          <button onClick={onClose}
+            className="px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition">
             Cancel
           </button>
-
           <button
+            disabled={!finalCategory || finalCategory === currentCategory}
             onClick={() => {
-              if (!finalCategory) return;
+              if (!finalCategory || finalCategory === currentCategory) return;
               onConfirm(finalCategory);
-              // 🔥 RESET EVERYTHING CLEANLY
-              setSelected(currentCategory);
-              setNewCategory("");
-              setTempCategories([]);
-              setCreating(false);
+              reset();
               onClose();
             }}
-            className="px-4 py-2 rounded-md bg-black text-white hover:bg-black/90 text-sm cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-semibold hover:bg-slate-700 dark:hover:bg-slate-200 cursor-pointer transition disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            Move to Category
+            Move
           </button>
         </div>
       </div>

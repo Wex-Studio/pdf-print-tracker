@@ -1,1 +1,28 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+.hud-card {
+  background: rgb(2 6 23 / 0.95);
+  border: 1px solid rgb(51 65 85 / 0.6);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgb(34 211 238 / 0.04),
+    0 4px 24px rgb(0 0 0 / 0.4);
+}
+
+.hud-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgb(255 255 255 / 0.012) 2px,
+    rgb(255 255 255 / 0.012) 3px
+  );
+  pointer-events: none;
+}

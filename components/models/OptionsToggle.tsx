@@ -11,34 +11,34 @@ export function OptionsToggle({ type, value, onChange }: Props) {
   const Icon = config.icon;
 
   return (
-    <div onClick={() => onChange(!value)} className={`flex flex-col gap-2 rounded-lg p-2 items-center ${config.colors.bg} cursor-pointer hover:scale-105 transition-transform`}>
-        <div className={`flex flex-row items-center justify-between gap-2`}>
-          {/* ICON + LABEL */}
-          <div className="flex items-center gap-1 text-sm">
-            <Icon className="size-4 opacity-80" />
-            <span>{config.label}</span>
-          </div>
-          {/* SWITCH */}
-          <div className="flex gap-2">
-              <button
-                type="button"
-                className={`
-                  relative w-10 h-5 rounded-full border transition-all cursor-pointer
-                  ${value ? config.colors.on : config.colors.off}
-                `}
-              >
-                <div
-                  className={`
-                    absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition-all duration-150 -translate-y-0.25
-                    ${value ? "translate-x-5" : ""}
-                  `}
-                />
-              </button>
-          </div>
-        
+    <div
+      onClick={() => onChange(!value)}
+      title={config.desc}
+      className={`flex flex-col gap-2 rounded-xl p-3 items-center cursor-pointer hover:scale-[1.03] transition-transform border
+        ${value
+          ? "border-transparent ring-2"
+          : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50"
+        }
+        ${value ? config.colors.bg : ""}
+      `}
+    >
+      <div className="flex items-center justify-between w-full gap-2">
+        <div className="flex items-center gap-1.5 text-sm text-slate-700 dark:text-slate-300">
+          <Icon className="size-4 opacity-80" />
+          <span className="font-medium">{config.label}</span>
         </div>
-          {/* DESCRIPTION */}
-          <p className="text-xs text-gray-500 text-center">{config.desc}</p>
+        <button
+          type="button"
+          className={`relative w-9 h-5 rounded-full border-2 transition-all flex-shrink-0 ${value ? `${config.colors.on} border-transparent` : "bg-slate-200 dark:bg-slate-700 border-slate-300 dark:border-slate-600"}`}
+        >
+          <div
+            className={`absolute top-0.5 size-3.5 rounded-full bg-white shadow transition-all duration-200 ${value ? "left-[calc(100%-18px)]" : "left-0.5"}`}
+          />
+        </button>
+      </div>
+      <p className="text-xs text-slate-400 dark:text-slate-500 text-center leading-snug">
+        {config.desc}
+      </p>
     </div>
   );
 }
