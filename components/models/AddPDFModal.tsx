@@ -1,6 +1,7 @@
 "use client";
 
 import { FileText, Plus, Upload, X } from "lucide-react";
+import RadioPills, { PRIORITY_OPTIONS } from "@/components/ui/RadioPills";
 import { useRef, useState, useEffect } from "react";
 import PaperTypeSelect from "./PaperTypeSelect";
 import { OptionsToggle } from "./OptionsToggle";
@@ -240,12 +241,12 @@ export default function AddPDFModal({ open, onClose, categories, onAdd }: Props)
               {/* Priority */}
               <div>
                 <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1">Priority</label>
-                <select value={priority} onChange={(e) => setPriority(e.target.value)}
-                  className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 outline-none">
-                  <option value="low">Low</option>
-                  <option value="normal">Normal</option>
-                  <option value="high">🔴 High</option>
-                </select>
+                <RadioPills
+                  value={priority}
+                  onChange={setPriority}
+                  options={PRIORITY_OPTIONS}
+                  size="sm"
+                />
               </div>
 
               {/* Print Round */}

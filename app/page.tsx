@@ -12,6 +12,7 @@ import { generateThumbnails } from "@/lib/pdfThumbnails";
 import {
   Check,
   ChevronsDownUp,
+  FolderX,
   ChevronsUpDown,
   Clock,
   Download,
@@ -57,13 +58,14 @@ export default function Home() {
 
   const pdfs = usePDFStore((s) => s.pdfs);
   const loadPDFs = usePDFStore((s) => s.loadPDFs);
+  const closeProject = usePDFStore((s) => s.closeProject);
   const addPDFToStore = usePDFStore((s) => s.addNewPDF);
   const undo = usePDFStore((s) => s.undo);
   const redo = usePDFStore((s) => s.redo);
   const undoStack = usePDFStore((s) => s.undoStack);
   const redoStack = usePDFStore((s) => s.redoStack);
 
-  const sessionIds = usePDFStore((s) => s.sessionIds);
+  const sessionPageIds = usePDFStore((s) => s.sessionPageIds);
   const applySession = usePDFStore((s) => s.applySession);
   const clearSession = usePDFStore((s) => s.clearSession);
 
@@ -190,9 +192,29 @@ export default function Home() {
   }, [pdfs]);
 
   // Session stats
-  const sessionPdfs = useMemo(() => pdfs.filter((p) => sessionIds.has(p.id)), [pdfs, sessionIds]);
-  const sessionPages = useMemo(() => sessionPdfs.reduce((a, p) => a + p.pagesState.filter((pg) => pg.status === "pending").length, 0), [sessionPdfs]);
-  const sessionSheets = useMemo(() => sessionPdfs.reduce((a, p) => a + getPendingSheets(p), 0), [sessionPdfs]);
+  const sessionFileCount = useMemo(() =>
+    new Set([...sessionPageIds].map((k) => k.split(":")[0])).size,
+    [sessionPageIds]);
+  const sessionPages = sessionPageIds.size;
+  const sessionSheets = useMemo(() => {
+    const byPdf = new Map<string, Set<number>>();
+    for (const key of sessionPageIds) {
+      const [pdfId, pageStr] = key.split(":");
+      if (!byPdf.has(pdfId)) byPdf.set(pdfId, new Set());
+      byPdf.get(pdfId)!.add(parseInt(pageStr));
+    }
+    let total = 0;
+    for (const [pdfId, pageIndexes] of byPdf) {
+      const pdf = pdfs.find((p) => p.id === pdfId);
+      if (!pdf) continue;
+      if (pdf.doubleSided) {
+        total += new Set([...pageIndexes].map((i) => Math.floor(i / 2))).size;
+      } else {
+        total += pageIndexes.size;
+      }
+    }
+    return total;
+  }, [sessionPageIds, pdfs]);
 
   // Stock alerts
   const stockAlerts = useMemo(() => {
@@ -306,8 +328,14 @@ export default function Home() {
     setIsApplyingSession(true);
     try {
       await applySession();
-      showToast(`Applied session — files marked as printed`, "success");
+      showToast(`Applied session — pages marked as printed`, "success");
     } finally { setIsApplyingSession(false); }
+  }
+
+  async function handleCloseProject() {
+    if (!confirm("Close project? This will remove all PDFs and data from this browser. Export first if you want to save your work.")) return;
+    await closeProject();
+    showToast("Project closed", "success");
   }
 
   function handleStockChange(type: string, value: string) {
@@ -376,13 +404,39 @@ export default function Home() {
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            {/* Save / Load */}
+            <button
+              onClick={handleExport}
+              disabled={isExporting || pdfs.length === 0}
+              title="Save project (.ptt)"
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-default text-white text-xs font-medium transition cursor-pointer"
+            >
+              <Download size={13} />
+              <span className="hidden sm:inline">{isExporting ? "Saving…" : "Save"}</span>
+            </button>
+            <label
+              title="Load project"
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium transition cursor-pointer"
+              style={{ opacity: isImporting ? 0.5 : 1, pointerEvents: isImporting ? "none" : "auto" }}
+            >
+              <Upload size={13} />
+              <span className="hidden sm:inline">{isImporting ? "Loading…" : "Load"}</span>
+              <input type="file" accept=".zip,.ptt,.json" onChange={handleImport} disabled={isImporting} className="hidden" />
+            </label>
+
+            <div className="w-px h-5 bg-slate-200 dark:bg-slate-700 mx-0.5" />
+
             {/* Undo/Redo */}
             <button onClick={undo} disabled={undoStack.length === 0} title="Undo (Ctrl+Z)" className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer disabled:opacity-30 disabled:cursor-default">
               <RotateCcw size={15} />
             </button>
             <button onClick={redo} disabled={redoStack.length === 0} title="Redo (Ctrl+Y)" className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer disabled:opacity-30 disabled:cursor-default">
               <Redo size={15} />
+            </button>
+            <div className="w-px h-5 bg-slate-200 dark:bg-slate-700" />
+            <button onClick={handleCloseProject} title="Close project (clear all data)" className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition cursor-pointer">
+              <FolderX size={15} />
             </button>
             <button onClick={toggle} className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer" title={theme === "dark" ? "Light mode" : "Dark mode"}>
               {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
@@ -750,19 +804,17 @@ export default function Home() {
       </div>
 
       {/* SESSION BAR (sticky bottom) */}
-      {sessionIds.size > 0 && (
+      {sessionPageIds.size > 0 && (
         <div className="fixed bottom-0 left-0 right-0 z-30 bg-amber-600 dark:bg-amber-700 border-t border-amber-500 shadow-2xl">
           <div className="max-w-5xl mx-auto px-6 py-3 flex items-center gap-4 flex-wrap">
             <div className="flex items-center gap-2">
               <div className="w-2 h-2 rounded-full bg-white animate-pulse" />
               <span className="text-white font-semibold text-sm">
-                Print Session: {sessionIds.size} file{sessionIds.size > 1 ? "s" : ""}
+                Print Session: {sessionPages} page{sessionPages !== 1 ? "s" : ""} across {sessionFileCount} file{sessionFileCount !== 1 ? "s" : ""}
               </span>
             </div>
             <div className="flex items-center gap-3 text-amber-100 text-sm">
-              <span>{sessionPages} pending pages</span>
-              <span>·</span>
-              <span>{sessionSheets} sheets</span>
+              <span>{sessionSheets} sheet{sessionSheets !== 1 ? "s" : ""}</span>
             </div>
             <div className="flex items-center gap-2 ml-auto flex-wrap">
               <button

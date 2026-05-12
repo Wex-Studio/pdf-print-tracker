@@ -2,7 +2,7 @@
 
 import { PageInfo } from "@/lib/db";
 import { usePDFStore } from "@/lib/store/pdfStore";
-import { Check, Package, X } from "lucide-react";
+import { Check, Package, PlayCircle, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 type PageButtonProps = {
@@ -15,7 +15,6 @@ type PageButtonProps = {
   showT?: boolean;
   doubleSided?: boolean;
   pagesState?: PageInfo[];
-  isInSession?: boolean;
 };
 
 export default function PageButton({
@@ -27,7 +26,6 @@ export default function PageButton({
   showT,
   doubleSided = false,
   pagesState = [],
-  isInSession = false,
 }: PageButtonProps) {
   const [thumbUrl, setThumbUrl] = useState<string | null>(null);
   const [editingSleeves, setEditingSleeves] = useState(false);
@@ -38,6 +36,9 @@ export default function PageButton({
   const updatePageState = usePDFStore((s) => s.updatePageStateByName);
   const updatePageSleeves = usePDFStore((s) => s.updatePageSleeves);
   const openInspector = usePDFStore((s) => s.openInspector);
+  const sessionPageIds = usePDFStore((s) => s.sessionPageIds);
+  const addPageToSession = usePDFStore((s) => s.addPageToSession);
+  const removePageFromSession = usePDFStore((s) => s.removePageFromSession);
 
   const changeState = async (newState: "pending" | "printed" | "skipped") => {
     await updatePageState(pdfId, page - 1, newState);
@@ -80,8 +81,13 @@ export default function PageButton({
     openInspector(pdfId, page - 1);
   }
 
-  // Session queued: pending page in a session file gets amber queued look
-  const isQueued = isInSession && state.status === "pending";
+  const pageKey = `${pdfId}:${page - 1}`;
+  const isQueued = state.status === "pending" && sessionPageIds.has(pageKey);
+
+  function toggleSession() {
+    if (isQueued) removePageFromSession(pdfId, page - 1);
+    else if (state.status === "pending") addPageToSession(pdfId, page - 1);
+  }
 
   const stateStyles = {
     pending: isQueued
@@ -156,7 +162,7 @@ export default function PageButton({
       </button>
 
       {/* ACTION BUTTONS */}
-      <div className="grid grid-cols-3 gap-1 mt-1.5 w-28">
+      <div className="grid grid-cols-4 gap-1 mt-1.5 w-28">
         {/* Printed toggle */}
         <button
           onClick={togglePrinted}
@@ -166,7 +172,7 @@ export default function PageButton({
               ? "border-green-500 bg-green-200 dark:bg-green-800 text-green-800 dark:text-green-200"
               : "border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950/30 text-green-600 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/40"}`}
         >
-          <Check className="size-3.5" />
+          <Check className="size-3" />
         </button>
 
         {/* Sleeve edit */}
@@ -175,7 +181,7 @@ export default function PageButton({
           title="Set sleeve count"
           className="flex items-center justify-center p-1 rounded border transition cursor-pointer hover:scale-110 border-violet-200 dark:border-violet-800 bg-violet-50 dark:bg-violet-950/30 text-violet-600 dark:text-violet-400 hover:bg-violet-100 dark:hover:bg-violet-900/40"
         >
-          <Package className="size-3.5" />
+          <Package className="size-3" />
         </button>
 
         {/* Skip toggle */}
@@ -187,7 +193,20 @@ export default function PageButton({
               ? "border-orange-500 bg-orange-200 dark:bg-orange-800 text-orange-800 dark:text-orange-200"
               : "border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-950/30 text-orange-600 dark:text-orange-400 hover:bg-orange-100 dark:hover:bg-orange-900/40"}`}
         >
-          <X className="size-3.5" />
+          <X className="size-3" />
+        </button>
+
+        {/* Session queue toggle */}
+        <button
+          onClick={toggleSession}
+          disabled={state.status !== "pending"}
+          title={isQueued ? "Remove from session" : "Add to session"}
+          className={`flex items-center justify-center p-1 rounded border transition cursor-pointer hover:scale-110 disabled:opacity-30 disabled:cursor-default
+            ${isQueued
+              ? "border-amber-500 bg-amber-200 dark:bg-amber-800 text-amber-800 dark:text-amber-200"
+              : "border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40"}`}
+        >
+          <PlayCircle className="size-3" />
         </button>
       </div>
 

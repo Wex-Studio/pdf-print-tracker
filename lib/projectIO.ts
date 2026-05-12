@@ -41,6 +41,8 @@ export async function exportProject(onProgress?: (progress: number) => void): Pr
         priority: pdf.priority ?? "normal",
         notes: pdf.notes ?? "",
         estimatedPrintTime: pdf.estimatedPrintTime ?? 0,
+        printRound: pdf.printRound ?? 1,
+        tag: pdf.tag ?? "",
         createdAt: pdf.createdAt,
         hasFile: !!pdf.file,
         thumbnailCount: pdf.thumbnails?.length ?? 0,

@@ -171,13 +171,11 @@ export default function CategoryGroup({
                       key={pdf.id}
                       category={title}
                       file={pdf.file}
-                      pagesState={pdf.pagesState}
                       name={pdf.name}
                       pdf={pdf}
                       pages={pdf.pages}
                       printed={pdf.pagesState.filter((p) => p.status === "printed").length}
                       sheets={pdf.doubleSided ? Math.ceil(pdf.pages / 2) : pdf.pages}
-                      thumbnails={pdf.thumbnails}
                     />
                   ),
               )}

@@ -16,7 +16,6 @@ type ThumbnailDropdownProps = {
   thumbnails?: Blob[];
   showT?: boolean;
   doubleSided?: boolean;
-  isInSession?: boolean;
   pendingCount?: number;
   printedCount?: number;
   skippedCount?: number;
@@ -30,7 +29,6 @@ export default function ThumbnailDropdown({
   thumbnails = [],
   showT,
   doubleSided = false,
-  isInSession = false,
   pendingCount = 0,
   printedCount = 0,
   skippedCount = 0,
@@ -39,8 +37,14 @@ export default function ThumbnailDropdown({
   const [jumpInput, setJumpInput] = useState("");
   const gridRef = useRef<HTMLDivElement>(null);
   const updatePageSleeves = usePDFStore((s) => s.updatePageSleeves);
+  const sessionPageIds = usePDFStore((s) => s.sessionPageIds);
 
   const resolvedId = pdfId || name || "unknown-pdf";
+
+  const queuedCount = pagesState.filter(
+    (pg, i) => pg.status === "pending" && sessionPageIds.has(`${resolvedId}:${i}`),
+  ).length;
+  const isInSession = queuedCount > 0;
 
   const applySleevesToSheet = (sheetIndex: number, count: number) => {
     const page1Index = sheetIndex * 2;
@@ -87,7 +91,7 @@ export default function ThumbnailDropdown({
             </span>
             {isInSession && (
               <span className="text-[10px] font-bold px-1 py-0.5 rounded bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-700">
-                {pendingCount} queued
+                {queuedCount} queued
               </span>
             )}
           </div>
@@ -171,7 +175,7 @@ export default function ThumbnailDropdown({
                           showT={showT}
                           doubleSided={doubleSided}
                           pagesState={pagesState}
-                          isInSession={isInSession}
+
                         />
                         {hasP2 ? (
                           <PageButton
@@ -184,7 +188,7 @@ export default function ThumbnailDropdown({
                             showT={showT}
                             doubleSided={doubleSided}
                             pagesState={pagesState}
-                            isInSession={isInSession}
+  
                           />
                         ) : (
                           <div className="rounded-lg border-2 border-dashed border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/30" />
@@ -228,7 +232,6 @@ export default function ThumbnailDropdown({
                     showT={showT}
                     doubleSided={doubleSided}
                     pagesState={pagesState}
-                    isInSession={isInSession}
                   />
                 ))}
               </div>

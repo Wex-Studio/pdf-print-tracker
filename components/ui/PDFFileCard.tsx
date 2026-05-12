@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  PAPER_TYPES,
   TOGGLE_CONFIG,
   ToggleKey,
   getEffectiveSleeves,
@@ -10,6 +9,7 @@ import {
   getTotalSheets,
   getPriorityBadge,
 } from "@/lib/utils";
+import RadioPills, { PRIORITY_OPTIONS, PAPER_TYPE_OPTIONS } from "./RadioPills";
 import {
   AlertCircle,
   ArrowLeftRight,
@@ -61,12 +61,12 @@ export default function PDFFileCard({
   const pdfs = usePDFStore((s) => s.pdfs);
   const categories = useMemo(() => getCategories(pdfs), [pdfs]);
 
-  const sessionIds = usePDFStore((s) => s.sessionIds);
-  const addToSession = usePDFStore((s) => s.addToSession);
-  const removeFromSession = usePDFStore((s) => s.removeFromSession);
+  const sessionPageIds = usePDFStore((s) => s.sessionPageIds);
+  const addAllPendingToSession = usePDFStore((s) => s.addAllPendingToSession);
+  const removeAllFromSession = usePDFStore((s) => s.removeAllFromSession);
   const selectedPdfIds = usePDFStore((s) => s.selectedPdfIds);
   const toggleSelectPdf = usePDFStore((s) => s.toggleSelectPdf);
-  const isInSession = sessionIds.has(pdf.id);
+  const isInSession = pdf.pagesState.some((_, i) => sessionPageIds.has(`${pdf.id}:${i}`));
   const isSelected = selectedPdfIds.has(pdf.id);
 
   const printedCount = useMemo(
@@ -261,8 +261,8 @@ export default function PDFFileCard({
                 <div className="flex items-center gap-1 shrink-0">
                   {/* Session queue toggle */}
                   <button
-                    onClick={() => isInSession ? removeFromSession(pdf.id) : addToSession(pdf.id)}
-                    title={isInSession ? "Remove from print session" : "Add to print session"}
+                    onClick={() => isInSession ? removeAllFromSession(pdf.id) : addAllPendingToSession(pdf.id)}
+                    title={isInSession ? "Remove all pages from session" : "Add all pending pages to session"}
                     className={`p-1.5 rounded-md transition cursor-pointer ${
                       isInSession
                         ? "text-amber-600 dark:text-amber-400 bg-amber-100 dark:bg-amber-900/40 hover:bg-amber-200 dark:hover:bg-amber-800/50"
@@ -331,22 +331,11 @@ export default function PDFFileCard({
             {/* Paper type */}
             <div className="flex flex-col gap-1">
               <p className="text-xs text-slate-500 dark:text-slate-400 font-medium text-center">Paper</p>
-              <div className="relative">
-                <select
-                  value={paperType}
-                  onChange={(e) => { setPaperType(e.target.value); updatePDFField(pdf.id, "paperType", e.target.value); }}
-                  className="w-full appearance-none bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg px-2 pr-5 py-1.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition cursor-pointer"
-                >
-                  {PAPER_TYPES.map((type) => (
-                    <option key={type} value={type.toLowerCase()}>
-                      {type.charAt(0).toUpperCase() + type.slice(1)}
-                    </option>
-                  ))}
-                </select>
-                <div className="pointer-events-none absolute inset-y-0 right-1.5 flex items-center">
-                  <svg className="size-3 text-slate-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path d="m6 9 6 6 6-6" /></svg>
-                </div>
-              </div>
+              <RadioPills
+                value={paperType}
+                onChange={(v) => { setPaperType(v); updatePDFField(pdf.id, "paperType", v); }}
+                options={PAPER_TYPE_OPTIONS}
+              />
             </div>
 
             {/* Quick toggles */}
@@ -380,15 +369,11 @@ export default function PDFFileCard({
               {/* Priority */}
               <div>
                 <label className="text-xs text-slate-500 dark:text-slate-400 font-medium block mb-1">Priority</label>
-                <select
+                <RadioPills
                   value={pdf.priority ?? "normal"}
-                  onChange={(e) => updatePDFField(pdf.id, "priority", e.target.value)}
-                  className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1 text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 outline-none"
-                >
-                  <option value="low">Low</option>
-                  <option value="normal">Normal</option>
-                  <option value="high">🔴 High</option>
-                </select>
+                  onChange={(v) => updatePDFField(pdf.id, "priority", v)}
+                  options={PRIORITY_OPTIONS}
+                />
               </div>
 
               {/* Print Round */}
@@ -449,7 +434,6 @@ export default function PDFFileCard({
             thumbnails={pdf.thumbnails}
             showT={pdf.showT}
             doubleSided={pdf.doubleSided}
-            isInSession={isInSession}
             pendingCount={pendingCount}
             printedCount={printedCount}
             skippedCount={skippedCount}

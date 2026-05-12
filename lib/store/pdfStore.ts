@@ -7,6 +7,7 @@ import {
   addPDF,
   updatePDF,
   deletePDF,
+  clearDB,
 } from "@/lib/db";
 
 type ToggleKeys =
@@ -37,6 +38,7 @@ type Store = {
 
   // INIT
   loadPDFs: () => Promise<void>;
+  closeProject: () => Promise<void>;
 
   // CRUD
   addNewPDF: (pdf: PDFType) => Promise<void>;
@@ -61,10 +63,12 @@ type Store = {
   // Generic PDF field update
   updatePDFField: (pdfId: string, field: keyof PDFType, value: any) => Promise<void>;
 
-  // SESSION QUEUE
-  sessionIds: Set<string>;
-  addToSession: (id: string) => void;
-  removeFromSession: (id: string) => void;
+  // SESSION QUEUE (page-level: keys are "${pdfId}:${pageIndex}")
+  sessionPageIds: Set<string>;
+  addPageToSession: (pdfId: string, pageIndex: number) => void;
+  removePageFromSession: (pdfId: string, pageIndex: number) => void;
+  addAllPendingToSession: (pdfId: string) => void;
+  removeAllFromSession: (pdfId: string) => void;
   clearSession: () => void;
   applySession: () => Promise<void>;
 
@@ -124,6 +128,20 @@ export const usePDFStore = create<Store>((set, get) => ({
     set({ pdfs: data, loading: false });
   },
 
+  // ---------- CLOSE PROJECT ----------
+  closeProject: async () => {
+    await clearDB();
+    set({
+      pdfs: [],
+      sessionPageIds: new Set(),
+      selectedPdfIds: new Set(),
+      undoStack: [],
+      redoStack: [],
+      searchQuery: "",
+      statusFilter: "all",
+    });
+  },
+
   // ---------- ADD ----------
   addNewPDF: async (pdf) => {
     await addPDF(pdf);
@@ -135,7 +153,7 @@ export const usePDFStore = create<Store>((set, get) => ({
     await deletePDF(id);
     set((state) => ({
       pdfs: state.pdfs.filter((p) => p.id !== id),
-      sessionIds: new Set([...state.sessionIds].filter((sid) => sid !== id)),
+      sessionPageIds: new Set([...state.sessionPageIds].filter((key) => !key.startsWith(id + ":"))),
       selectedPdfIds: new Set([...state.selectedPdfIds].filter((sid) => sid !== id)),
     }));
   },
@@ -270,40 +288,69 @@ export const usePDFStore = create<Store>((set, get) => ({
   },
 
   // ---------- SESSION QUEUE ----------
-  sessionIds: new Set(),
+  sessionPageIds: new Set(),
 
-  addToSession(id) {
-    set((state) => ({ sessionIds: new Set([...state.sessionIds, id]) }));
+  addPageToSession(pdfId, pageIndex) {
+    set((state) => ({
+      sessionPageIds: new Set([...state.sessionPageIds, `${pdfId}:${pageIndex}`]),
+    }));
   },
 
-  removeFromSession(id) {
+  removePageFromSession(pdfId, pageIndex) {
     set((state) => {
-      const next = new Set([...state.sessionIds]);
-      next.delete(id);
-      return { sessionIds: next };
+      const next = new Set([...state.sessionPageIds]);
+      next.delete(`${pdfId}:${pageIndex}`);
+      return { sessionPageIds: next };
     });
   },
 
+  addAllPendingToSession(pdfId) {
+    set((state) => {
+      const pdf = state.pdfs.find((p) => p.id === pdfId);
+      if (!pdf) return state;
+      const next = new Set([...state.sessionPageIds]);
+      pdf.pagesState.forEach((pg, i) => {
+        if (pg.status === "pending") next.add(`${pdfId}:${i}`);
+      });
+      return { sessionPageIds: next };
+    });
+  },
+
+  removeAllFromSession(pdfId) {
+    set((state) => ({
+      sessionPageIds: new Set([...state.sessionPageIds].filter((key) => !key.startsWith(pdfId + ":"))),
+    }));
+  },
+
   clearSession() {
-    set({ sessionIds: new Set() });
+    set({ sessionPageIds: new Set() });
   },
 
   async applySession() {
-    const { pdfs, sessionIds } = get();
+    const { sessionPageIds } = get();
     const now = Date.now();
-    const toUpdate = pdfs.filter((p) => sessionIds.has(p.id));
 
     set((state) => {
       const updatedPdfs = state.pdfs.map((pdf) => {
-        if (!sessionIds.has(pdf.id)) return pdf;
-        const pagesState = pdf.pagesState.map((p) =>
-          p.status === "pending" ? { ...p, status: "printed" as const, printedAt: now } : p,
+        const pageIndexesToMark = new Set<number>();
+        state.sessionPageIds.forEach((key) => {
+          if (key.startsWith(pdf.id + ":")) {
+            pageIndexesToMark.add(parseInt(key.split(":")[1]));
+          }
+        });
+        if (pageIndexesToMark.size === 0) return pdf;
+
+        const pagesState = pdf.pagesState.map((p, i) =>
+          pageIndexesToMark.has(i) && p.status === "pending"
+            ? { ...p, status: "printed" as const, printedAt: now }
+            : p,
         );
-        const updatedPDF = { ...pdf, pagesState, allPrinted: true };
+        const allDone = pagesState.every((p) => p.status === "skipped" || p.status === "printed");
+        const updatedPDF = { ...pdf, pagesState, allPrinted: allDone };
         updatePDF(updatedPDF);
         return updatedPDF;
       });
-      return { pdfs: updatedPdfs, sessionIds: new Set() };
+      return { pdfs: updatedPdfs, sessionPageIds: new Set() };
     });
   },
 
@@ -413,10 +460,17 @@ export const usePDFStore = create<Store>((set, get) => ({
   },
 
   addSelectionToSession() {
-    set((state) => ({
-      sessionIds: new Set([...state.sessionIds, ...state.selectedPdfIds]),
-      selectedPdfIds: new Set(),
-    }));
+    set((state) => {
+      const next = new Set([...state.sessionPageIds]);
+      for (const pdfId of state.selectedPdfIds) {
+        const pdf = state.pdfs.find((p) => p.id === pdfId);
+        if (!pdf) continue;
+        pdf.pagesState.forEach((pg, i) => {
+          if (pg.status === "pending") next.add(`${pdfId}:${i}`);
+        });
+      }
+      return { sessionPageIds: next, selectedPdfIds: new Set() };
+    });
   },
 
   // ---------- COLLAPSE ALL ----------

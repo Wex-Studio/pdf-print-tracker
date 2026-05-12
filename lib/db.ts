@@ -64,7 +64,7 @@ export function normalizePDF(raw: any): PDFType {
     gloss: raw.gloss ?? false,
     allPrinted: raw.allPrinted ?? false,
     showT: raw.showT ?? true,
-    laminated: raw.laminated ?? false,
+    laminated: !!(raw.laminated || raw.gloss),
     bleed: raw.bleed ?? false,
     copies: raw.copies ?? 1,
     colorMode: raw.colorMode ?? "color",
